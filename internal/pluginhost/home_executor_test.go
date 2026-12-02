@@ -638,13 +638,17 @@ func TestHomeDispatchReportsAntigravityProjectDiscoveryFailure(t *testing.T) {
 				manager.SetHomePluginExecutorResolver(newHostWithRecords(homeExecutorRecord(plugin, "antigravity")))
 			}
 			now := time.Now()
+			authID := fmt.Sprintf("%s-%s", homePluginAuth, tt.name)
 			selected := homeExecutorTestAuth("selected-token", "", now.Add(time.Hour))
+			selected.ID = authID
 			effective := selected
 			var refreshCalls atomic.Int32
 			if tt.refresh {
 				selected = homeExecutorTestAuth("selected-token", "", now.Add(time.Minute))
+				selected.ID = authID
 				effective = homeExecutorTestAuth("fresh-token", "", now.Add(time.Hour))
-				reply, errMarshal := json.Marshal(map[string]any{"auth": effective, "auth_index": homePluginIndex})
+				effective.ID = authID
+				reply, errMarshal := json.Marshal(map[string]any{"auth": effective, "auth_index": authID})
 				if errMarshal != nil {
 					t.Fatal(errMarshal)
 				}
@@ -700,7 +704,7 @@ func TestHomeDispatchReportsAntigravityProjectDiscoveryFailure(t *testing.T) {
 				if record.Provider == barrier {
 					break
 				}
-				if record.AuthID == homePluginAuth {
+				if record.AuthID == authID {
 					records = append(records, record)
 				}
 			}
@@ -711,11 +715,11 @@ func TestHomeDispatchReportsAntigravityProjectDiscoveryFailure(t *testing.T) {
 				return
 			}
 			if len(records) != 1 {
-				t.Fatalf("failure records = %d, want 1", len(records))
+				t.Fatalf("failure records = %d, want 1: %+v", len(records), records)
 			}
 			record := records[0]
 			if !record.Failed || record.Fail.StatusCode != tt.status || record.Fail.Body != body || record.Provider != "antigravity" ||
-				record.AuthIndex != homePluginIndex || record.AccessTokenSHA256 != coreauth.AccessTokenSHA256(&effective) ||
+				record.AuthIndex != authID || record.AccessTokenSHA256 != coreauth.AccessTokenSHA256(&effective) ||
 				record.Model != homePluginModel || record.Alias != routeModel || record.Generate == nil || *record.Generate {
 				t.Errorf("incorrect project-discovery failure record: %+v", record)
 			}
