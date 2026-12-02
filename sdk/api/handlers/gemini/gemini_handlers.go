@@ -425,7 +425,7 @@ func (h *GeminiAPIHandler) forwardGeminiStream(c *gin.Context, flusher http.Flus
 			if errMsg.Error != nil && errMsg.Error.Error() != "" {
 				errText = errMsg.Error.Error()
 			}
-			body := buildGeminiErrorResponseBody(status, errText)
+			body := buildGeminiErrorResponseBody(status, errText, errMsg.Error)
 			if alt == "" {
 				// Emit a raw Google APIError JSON frame without "event: error" or "data:"
 				// wrapping so google.golang.org/genai's iterateResponseStream decodes it
@@ -500,7 +500,7 @@ func extractGeminiErrorMessage(raw, fallback string) string {
 
 // buildGeminiErrorResponseBody builds a compact single-line Google RPC error
 // JSON body compatible with google.golang.org/genai's APIError struct.
-func buildGeminiErrorResponseBody(status int, errText string) []byte {
+func buildGeminiErrorResponseBody(status int, errText string, err error) []byte {
 	if status <= 0 {
 		status = http.StatusInternalServerError
 	}
@@ -541,12 +541,20 @@ func buildGeminiErrorResponseBody(status int, errText string) []byte {
 
 	message := extractGeminiErrorMessage(trimmed, trimmed)
 	rpcStatus := geminiRPCStatusFromHTTPStatus(status)
+	detail := &geminiErrorDetail{
+		Code:    status,
+		Message: message,
+		Status:  rpcStatus,
+	}
+	code := clienterror.UpstreamErrorCodeFromText(trimmed)
+	if code == "" {
+		code = clienterror.UpstreamErrorCodeFromError(err)
+	}
+	if code != "" {
+		detail.Details = []map[string]any{clienterror.GeminiErrorInfoDetail(code)}
+	}
 	payload, errMarshal := json.Marshal(geminiErrorResponse{
-		Error: &geminiErrorDetail{
-			Code:    status,
-			Message: message,
-			Status:  rpcStatus,
-		},
+		Error: detail,
 	})
 	if errMarshal != nil {
 		return []byte(fmt.Sprintf(`{"error":{"code":%d,"message":%q,"status":%q}}`, status, message, rpcStatus))

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/MoeForge/moego/ojson"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/clienterror"
 	translatorcommon "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
 )
@@ -150,6 +151,9 @@ func formatClaudeErrorToOpenAI(root ojson.Result) ([]byte, bool) {
 	errorDoc := ojson.NewDoc([]byte(`{"error":{"message":"","type":""}}`))
 	_ = errorDoc.Set("error.message", errorData.Get("message").String())
 	_ = errorDoc.Set("error.type", errorData.Get("type").String())
+	if code := clienterror.UpstreamErrorCode(root); code != "" {
+		_ = errorDoc.Set("error.code", code)
+	}
 	return errorDoc.Bytes(), true
 }
 

@@ -280,6 +280,7 @@ func TestGeminiStreamGenerateContentPostCommitErrorEmitsGoGenAIAPIError(t *testi
 			wantCode:    http.StatusBadGateway,
 			wantStatus:  "UNAVAILABLE",
 			wantMessage: "backend failure",
+			wantDetails: 1,
 		},
 		{
 			name:        "non_sse_alt_json_emits_google_rpc_error",

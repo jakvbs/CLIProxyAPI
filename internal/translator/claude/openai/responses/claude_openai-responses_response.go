@@ -11,6 +11,7 @@ import (
 
 	"github.com/MoeForge/moego/ojson"
 	applypatch "github.com/router-for-me/CLIProxyAPI/v8/internal/client/codex/apply-patch"
+	"github.com/router-for-me/CLIProxyAPI/v8/internal/clienterror"
 	translatorcommon "github.com/router-for-me/CLIProxyAPI/v8/internal/translator/common"
 	"github.com/router-for-me/CLIProxyAPI/v8/internal/util"
 )
@@ -1585,7 +1586,10 @@ func (st *claudeToResponsesState) applyTerminalOutputsAndUsageDoc(terminalDoc *o
 }
 
 func buildClaudeErrorResponsesObjectDoc(root ojson.Result) []byte {
-	code := strings.TrimSpace(root.Get("error.type").String())
+	code := clienterror.UpstreamErrorCode(root)
+	if code == "" {
+		code = strings.TrimSpace(root.Get("error.type").String())
+	}
 	if code == "" {
 		code = "api_error"
 	}

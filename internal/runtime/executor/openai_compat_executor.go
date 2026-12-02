@@ -1404,6 +1404,9 @@ type statusErr struct {
 	tosAppealURLText             string
 	// diagnostic is a content-free detail for logs only; it never reaches clients.
 	diagnostic string
+	// upstreamCode is the provider's error code when msg no longer holds the
+	// upstream body it came from.
+	upstreamCode string
 }
 
 func (e statusErr) Error() string {
@@ -1422,6 +1425,10 @@ func (e statusErr) IsUnauthorizedRefreshAttempted() bool { return e.unauthorized
 func (e statusErr) IsAlternateTokenUnauthorized() bool   { return e.alternateTokenUnauthorized }
 func (e statusErr) IsUnclassifiedUnauthorized() bool     { return e.unclassifiedUnauthorized }
 func (e statusErr) IsTerminalUnauthorized() bool         { return e.terminalUnauthorized }
+
+// UpstreamErrorCode lets handlers put the provider's error code in the client
+// error when msg is not the upstream body.
+func (e statusErr) UpstreamErrorCode() string { return e.upstreamCode }
 
 // LogDiagnostic lets upstream failure logs explain a sanitized client message.
 func (e statusErr) LogDiagnostic() string { return e.diagnostic }
